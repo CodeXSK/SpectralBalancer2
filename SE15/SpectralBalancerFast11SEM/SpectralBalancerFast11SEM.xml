@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PluginList>
+<Plugin id="Pandocrator SpectralBalancerFast11SEM" name="Adaptive Spectral Balancer Fast 1.1 [SEM15]" category="Pandocrator DSP"><Audio>
+<Pin id="0" name="Audio In L" direction="in" datatype="float" rate="audio" />
+<Pin id="1" name="Audio Out L" direction="out" datatype="float" rate="audio" />
+<Pin id="2" name="Audio In R" direction="in" datatype="float" rate="audio" />
+<Pin id="3" name="Audio Out R" direction="out" datatype="float" rate="audio" />
+<Pin id="4" name="Slope dB/oct" datatype="float" direction="in" default="-4.5" />
+<Pin id="5" name="Amount %" datatype="float" direction="in" default="65" />
+<Pin id="6" name="Smoothing oct" datatype="float" direction="in" default="0.5" />
+<Pin id="7" name="Attack ms" datatype="float" direction="in" default="120" />
+<Pin id="8" name="Release ms" datatype="float" direction="in" default="650" />
+<Pin id="9" name="Max Boost dB" datatype="float" direction="in" default="6" />
+<Pin id="10" name="Max Cut dB" datatype="float" direction="in" default="9" />
+<Pin id="11" name="Low Hz" datatype="float" direction="in" default="60" />
+<Pin id="12" name="High Hz" datatype="float" direction="in" default="16000" />
+<Pin id="13" name="Stereo Link %" datatype="float" direction="in" default="100" />
+<Pin id="14" name="Freeze 0-1" datatype="float" direction="in" default="0" />
+<Pin id="15" name="Trim dB" datatype="float" direction="in" default="0" />
+<Pin id="16" name="Peak Reduction %" datatype="float" direction="in" default="80" />
+<Pin id="17" name="Detail Lift %" datatype="float" direction="in" default="45" />
+<Pin id="18" name="Target Mix %" datatype="float" direction="in" default="0" />
+<Pin id="19" name="Contrast Threshold dB" datatype="float" direction="in" default="3" />
+<Pin id="20" name="Transient Protect %" datatype="float" direction="in" default="70" />
+<Pin id="21" name="Bass Contour dB" datatype="float" direction="in" default="0" />
+</Audio></Plugin>
+</PluginList>

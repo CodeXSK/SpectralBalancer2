@@ -1,0 +1,1 @@
+gmpi_plugin(PROJECT_NAME SpectralBalancer11SE16 HAS_DSP FORMATS_LIST GMPI SOURCE_FILES SpectralBalancer11SE16.cpp)

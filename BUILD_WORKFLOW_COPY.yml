@@ -1,0 +1,126 @@
+name: Build Spectral Balancer
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sdk3:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Configure SDK3 Windows x64
+        if: runner.os == 'Windows'
+        run: cmake -S SE15 -B build15 -A x64 -DCMAKE_BUILD_TYPE=Release
+      - name: Configure SDK3 macOS
+        if: runner.os == 'macOS'
+        run: cmake -S SE15 -B build15 -DCMAKE_BUILD_TYPE=Release
+      - name: Build both SEM modules
+        run: cmake --build build15 --config Release --parallel 2
+      - name: Validate binaries
+        run: python stage.py 15
+      - name: Archive Mac bundles
+        if: runner.os == 'macOS'
+        run: tar -czf SE15-macOS.tar.gz -C stage/SE15 .
+      - uses: actions/upload-artifact@v7
+        if: runner.os == 'Windows'
+        with:
+          name: SE15-Windows-x64
+          path: stage/SE15/*.sem
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        if: runner.os == 'macOS'
+        with:
+          name: SE15-macOS
+          path: SE15-macOS.tar.gz
+          if-no-files-found: error
+  resolve:
+    runs-on: ubuntu-latest
+    outputs:
+      gmpi_ref: ${{ steps.sdk.outputs.ref }}
+    steps:
+      - name: Pin the same official GMPI commit for both platforms
+        id: sdk
+        shell: bash
+        run: |
+          set -euo pipefail
+          ref=$(git ls-remote https://github.com/JeffMcClintock/GMPI.git refs/heads/main | cut -f1)
+          [[ "$ref" =~ ^[0-9a-f]{40}$ ]]
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          echo "GMPI SDK: $ref"
+  build:
+    needs: resolve
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Configure DSP tests
+        run: cmake -S tests -B build-tests -DCMAKE_BUILD_TYPE=Release
+      - name: Build DSP tests
+        run: cmake --build build-tests --config Release
+      - name: Test spectral response
+        run: ctest --test-dir build-tests --output-on-failure -C Release
+      - name: Configure GMPI Windows
+        if: runner.os == 'Windows'
+        run: cmake -S . -B build16 -A x64 -DCMAKE_BUILD_TYPE=Release -DGMPI_SDK_REF=${{ needs.resolve.outputs.gmpi_ref }}
+      - name: Configure GMPI Mac
+        if: runner.os == 'macOS'
+        run: cmake -S . -B build16 -DCMAKE_BUILD_TYPE=Release -DGMPI_SDK_REF=${{ needs.resolve.outputs.gmpi_ref }}
+      - name: Build native GMPI
+        run: cmake --build build16 --config Release --parallel 2
+      - name: Stage and validate module
+        run: python stage.py 16
+      - name: Archive modules (preserve Mac bundle layout)
+        run: tar -czf modules.tar.gz -C stage .
+      - uses: actions/upload-artifact@v7
+        with:
+          name: modules-${{ runner.os }}
+          path: modules.tar.gz
+          if-no-files-found: error
+  merge:
+    needs: [build, sdk3]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v8
+        with:
+          name: modules-Windows
+          path: raw-win
+      - uses: actions/download-artifact@v8
+        with:
+          name: modules-macOS
+          path: raw-mac
+      - uses: actions/download-artifact@v8
+        with:
+          name: SE15-Windows-x64
+          path: dist/SE15/Windows
+      - uses: actions/download-artifact@v8
+        with:
+          name: SE15-macOS
+          path: raw15
+      - name: Combine SE15 and SE16 releases
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p win mac dist/SE16/Universal dist/SE15/macOS
+          tar -xzf raw15/SE15-macOS.tar.gz -C dist/SE15/macOS
+          tar -xzf raw-win/modules.tar.gz -C win
+          tar -xzf raw-mac/modules.tar.gz -C mac
+          python3 merge_bundles.py mac/SE16 win/SE16 dist/SE16/Universal
+          for n in SpectralBalancer11SE16; do
+            cmp "win/SE16/$n.gmpi" "dist/SE16/Universal/$n.gmpi/Contents/x86_64-win/$n.gmpi"
+          done
+          cp README.md dist/
+          tar -czf SpectralBalancer-WinMac.tar.gz -C dist .
+      - uses: actions/upload-artifact@v7
+        with:
+          name: SpectralBalancer-WinMac
+          path: SpectralBalancer-WinMac.tar.gz
+          if-no-files-found: error
